@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -59,7 +58,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .md{background:var(--card);border-radius:12px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:22px}
 .md h2{font-size:28px}
 .md p{margin:4px 0}
-.md textarea{width:100%;min-height:110px;margin-top:6px}
+.md label[for=nt]{display:block;margin:22px 0 10px}
+.md textarea{width:100%;min-height:110px;margin:0 0 16px}
 .btn{display:inline-block;background:var(--verde);color:#fff;text-decoration:none;border:0;border-radius:8px;padding:8px 14px;font:700 14px 'Gothic A1';cursor:pointer;margin:6px 6px 0 0}
 .btn.g{background:none;color:var(--acc);border:1px solid var(--line)}
 .stars button{background:none;border:0;font-size:26px;color:#ab936c;cursor:pointer;padding:0 2px}
@@ -150,8 +150,8 @@ let books=[];
 let liveErr='',fails=0,lim=60,live=false,mapAll=true,sel='';
 const SHEET='1bv5aW8Lu4jb5_-OPq8VdQggs9dTLII_v70RRAeYvabw',SNAP='09/12/2026';
 /* CONFIGURAÇÃO: PUB = link CSV de "Publicar na Web" da planilha; WRITE = link do Apps Script (gravar na planilha) */
-const CFG={PUB:'https://docs.google.com/spreadsheets/d/e/2PACX-1vS9-_VhLrHtLCFoEOz1FoGJn2icGDsRa7kdbjCN3vtB6MwD7enV16GSkO_FwyUVI8Sk3gPOwmjhUOft/pubhtml?gid=636972606&single=true',WRITE:'https://script.google.com/macros/s/AKfycbxchBBok_f_fketeb-7x718rJDcA6PEDOZxpKt5tnLQ0jp3TuaoXBy32EUvpA1vkxIR6A/exec'};
-function fromRows(R){if(R[0]&&R[0].every(x=>!String(x).trim())&&R[1])R=R.slice(1);const H=R[0].map(x=>x.trim().toLowerCase()),ix=k=>H.findIndex(x=>x.startsWith(k)),iS=ix('avalia'),iF=ix('favorit'),iN=ix('anota'),iI=ix('insta'),iC=ix('capa'),iA=ix('amazon');
+const CFG={PUB:'https://docs.google.com/spreadsheets/d/1bv5aW8Lu4jb5_-OPq8VdQggs9dTLII_v70RRAeYvabw/edit?usp=sharing',WRITE:'https://script.google.com/macros/s/AKfycbxchBBok_f_fketeb-7x718rJDcA6PEDOZxpKt5tnLQ0jp3TuaoXBy32EUvpA1vkxIR6A/exec'};
+function fromRows(R){const hi=R.slice(0,4).findIndex(r=>/^nome/i.test(String(r[0]||'').trim()));if(hi>0)R=R.slice(hi);else if(hi<0&&R[0]&&R[0].every(x=>!String(x).trim())&&R[1])R=R.slice(1);const H=R[0].map(x=>x.trim().toLowerCase()),ix=k=>H.findIndex(x=>x.startsWith(k)),iS=ix('avalia'),iF=ix('favorit'),iN=ix('anota'),iI=ix('insta'),iC=ix('capa'),iA=ix('amazon');
  books=R.slice(1).filter(r=>r[0]).map(r=>({n:r[0],a:r[1]||'',g:r[2]||'',b:!r[3]||r[3]==='Falta'?'Faltam':r[3],r:r[4]==='Lido',p:r[5]||'',s:Math.min(5,parseInt(r[iS])||0),f:/^(sim|s|x|1|true|♥)$/i.test((r[iF]||'').trim()),note:r[iN]||'',ig:(r[iI]||'').trim(),cap:(r[iC]||'').trim(),amz:(r[iA]||'').trim()}));
  const A={};books.forEach(b=>{if(b.ig)A[b.a]=b.ig});books.forEach(b=>{if(!b.ig)b.ig=A[b.a]||''})}
 const igUrl=s=>/^https?:/i.test(s)?s:/instagram\.com/i.test(s)?'https://'+s.replace(/^\/+/,''):'https://instagram.com/'+s.replace(/^@/,'');
@@ -225,7 +225,7 @@ function open(b){const d=get(b),i=books.indexOf(b);
  <a class="btn" target="_blank" rel="noopener" href="${b.amz||'https://www.amazon.com.br/s?k='+encodeURIComponent(b.n+' '+b.a)}">Ver na Amazon</a>
  <button class="btn g" data-f="1">${d.f?'♥ Favorito':'♡ Favoritar'}</button>
  ${b.ig?`<a class="btn g" target="_blank" rel="noopener" href="${igUrl(b.ig)}">Instagram do autor</a>`:''}
- <button class="btn g" data-c="1">Trocar capa</button><br><label for="nt"><b>Minhas anotações</b></label><textarea id="nt" placeholder="O que você pensou sobre este livro?">${d.note}</textarea>
+ <button class="btn g" data-c="1">Trocar capa</button><label for="nt"><b>Minhas anotações</b></label><textarea id="nt" placeholder="O que você pensou sobre este livro?">${d.note}</textarea>
  <button class="btn g" data-x="1">Fechar</button>`;
  $('#m').classList.add('o');
  $('#nt').oninput=e=>set(b,'note',e.target.value);
@@ -256,7 +256,11 @@ const ol=(t,a)=>fetch('https://openlibrary.org/search.json?limit=5&fields=cover_
 function cap(el){const b=books[+el.dataset.k];if(b.cap)return put(el,b.cap);if(CV[b.n]===0||off)return;if(CV[b.n])return put(el,CV[b.n]);
  const t=b.n.split(' : ').pop().trim(),a=b.a.split(/[\/,]/)[0].trim();
  Q=Q.then(async()=>{for(let i=0;i<3&&!off;i++){try{let u=await gb(`intitle:"${t}" inauthor:"${a}"`,t,a);if(!u)u=await gb(`${t} ${a}`,t,a);if(!u)u=await ol(t,a);u=u?u.replace('http:','https:'):0;CV[b.n]=u;try{localStorage.setItem('livena-cv4',JSON.stringify(CV))}catch(e){}if(u)put(el,u);fails=0;break}catch(e){if(e===429||e===403){await new Promise(r=>setTimeout(r,15000*(i+1)))}else if(++fails>=8){off=true}else break}}await new Promise(r=>setTimeout(r,500))})}
-fetch(CFG.PUB||`https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:csv&headers=1&sheet=Livros`).then(r=>r.ok?r.text():Promise.reject(new Error('HTTP '+r.status))).then(t=>{const R=parseCSV(t);if(R.length>1&&R[0].length>=6&&!/<html/i.test(t.slice(0,300))){fromRows(R);live=true;if(CFG.WRITE){ST={};save()}}else liveErr='a resposta não parecia uma planilha (confira o compartilhamento)'}).catch(e=>{liveErr=String(e.message).startsWith('HTTP')?'o Google respondeu '+e.message+', então a planilha precisa estar compartilhada como "Qualquer pessoa com o link"':'o navegador bloqueou a leitura; use Arquivo > Compartilhar > Publicar na Web (CSV) e cole o link em CFG.PUB'}).then(()=>{if(!$('#m.o'))view()});
+(async()=>{const G=`https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:csv&sheet=Livros`;
+ for(const u of [CFG.PUB,G,G+'&headers=1'].filter(Boolean)){try{const r=await fetch(u);const t=await r.text();if(!r.ok){liveErr='o Google respondeu '+r.status+', então a planilha precisa estar compartilhada como "Qualquer pessoa com o link"';continue}
+  const R=parseCSV(t);if(R.length>1&&R[0].length>=6&&!/<html/i.test(t.slice(0,300))){fromRows(R);live=true;liveErr='';if(CFG.WRITE){ST={};save()}break}
+  liveErr='resposta inesperada do Google, que começou com "'+t.slice(0,60).replace(/\s+/g,' ')+'"'}catch(e){liveErr='o navegador bloqueou a leitura; use Arquivo > Compartilhar > Publicar na Web (CSV) e cole o link em CFG.PUB'}}
+ if(!$('#m.o'))view()})();
 $('#mbt').onclick=()=>{const o=$('#nav').classList.toggle('open');$('#mbt').textContent=o?'✕':'☰';$('#mbt').setAttribute('aria-expanded',o)};
 document.addEventListener('change',e=>{if(e.target.id==='sc'){sel=e.target.value;mapa()}});
 view();
