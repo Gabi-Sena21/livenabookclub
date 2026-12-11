@@ -147,12 +147,12 @@ const GEO={"paths":{"Fiji":"M953.9,340.8L954.7,340.2L955.4,341.1L954.5,342.8L952
 const PAL=['#360051','#3c5046','#501a32','#6b5a3c','#790092','#2f4a5a'];
 const hash=s=>[...s].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);
 let books=[];
-let liveErr='',fails=0,lim=60,live=false,mapAll=true,sel='';
+let hid=false,liveErr='',fails=0,lim=60,live=false,mapAll=true,sel='';
 const SHEET='1bv5aW8Lu4jb5_-OPq8VdQggs9dTLII_v70RRAeYvabw',SNAP='09/12/2026';
 /* CONFIGURAÇÃO: PUB = link CSV de "Publicar na Web" da planilha; WRITE = link do Apps Script (gravar na planilha) */
 const CFG={PUB:'https://docs.google.com/spreadsheets/d/1bv5aW8Lu4jb5_-OPq8VdQggs9dTLII_v70RRAeYvabw/edit?usp=sharing',WRITE:'https://script.google.com/macros/s/AKfycbxchBBok_f_fketeb-7x718rJDcA6PEDOZxpKt5tnLQ0jp3TuaoXBy32EUvpA1vkxIR6A/exec'};
 function fromRows(R){const hi=R.slice(0,4).findIndex(r=>/^nome/i.test(String(r[0]||'').trim()));if(hi>0)R=R.slice(hi);else if(hi<0&&R[0]&&R[0].every(x=>!String(x).trim())&&R[1])R=R.slice(1);const H=R[0].map(x=>x.trim().toLowerCase()),ix=k=>H.findIndex(x=>x.startsWith(k)),iS=ix('avalia'),iF=ix('favorit'),iN=ix('anota'),iI=ix('insta'),iC=ix('capa'),iA=ix('amazon');
- books=R.slice(1).filter(r=>r[0]).map(r=>({n:r[0],a:r[1]||'',g:r[2]||'',b:!r[3]||r[3]==='Falta'?'Faltam':r[3],r:r[4]==='Lido',p:r[5]||'',s:Math.min(5,parseInt(r[iS])||0),f:/^(sim|s|x|1|true|♥)$/i.test((r[iF]||'').trim()),note:r[iN]||'',ig:(r[iI]||'').trim(),cap:(r[iC]||'').trim(),amz:(r[iA]||'').trim()}));
+ books=R.slice(1).filter(r=>r[0]).map(r=>({n:r[0],a:r[1]||'',g:r[2]||'',b:!r[3]||r[3]==='Falta'?'Faltam':r[3],r:r[4]==='Lido',p:r[5]||'',s:Math.min(5,parseInt(r[iS])||(String(r[iS]||'').match(/★/g)||[]).length),f:/^(sim|s|x|1|true|♥)$/i.test((r[iF]||'').trim()),note:r[iN]||'',ig:(r[iI]||'').trim(),cap:(r[iC]||'').trim(),amz:(r[iA]||'').trim()}));
  const A={};books.forEach(b=>{if(b.ig)A[b.a]=b.ig});books.forEach(b=>{if(!b.ig)b.ig=A[b.a]||''})}
 const igUrl=s=>/^https?:/i.test(s)?s:/instagram\.com/i.test(s)?'https://'+s.replace(/^\/+/,''):'https://instagram.com/'+s.replace(/^@/,'');
 function parseCSV(t){const R=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];
@@ -182,7 +182,7 @@ function list(src){setTimeout(obs,0);const h=src.map(cover).join('');return h?`<
 function opts(a,all){return `<option value="">${all}</option>`+a.map(x=>`<option>${x}</option>`).join('')}
 function view(){nav();const A=$('#app');
  if(tab==='est'){
-  A.innerHTML=`<p class="imp">${live?'● Ligado à planilha em tempo real.':'Usando a cópia salva de '+SNAP+(liveErr?'. Não consegui ler a planilha: '+liveErr+'.':'.')} Quer testar outra? <label>Importe um CSV<input type="file" id="csv" accept=".csv,.txt" hidden></label>.</p>
+  A.innerHTML=`<p class="imp">${live?'● Ligado à planilha em tempo real ('+books.length+' livros lidos).'+(hid?' Atenção: o Google escondeu linhas no cabeçalho. Formate a coluna Avaliação como "Texto simples" ou use "Publicar na Web" (CSV).':'')+(books.length<DATA.length-1?' A cópia salva tinha '+(DATA.length-1)+'. Se faltam livros, confira se há filtro ativo ou linhas ocultas na planilha.':''):'Usando a cópia salva de '+SNAP+(liveErr?'. Não consegui ler a planilha: '+liveErr+'.':'.')} Quer testar outra? <label>Importe um CSV<input type="file" id="csv" accept=".csv,.txt" hidden></label>.</p>
   <div class="bar"><input id="q" type="search" placeholder="Buscar por título ou autor" value="${F.q}" aria-label="Buscar">
   <select id="fb" aria-label="Biblioteca">${opts(uniq('b'),'Todas as bibliotecas')}</select>
   <select id="fg" aria-label="Gênero">${opts(uniq('g'),'Todos os gêneros')}</select>
@@ -257,9 +257,12 @@ function cap(el){const b=books[+el.dataset.k];if(b.cap)return put(el,b.cap);if(C
  const t=b.n.split(' : ').pop().trim(),a=b.a.split(/[\/,]/)[0].trim();
  Q=Q.then(async()=>{for(let i=0;i<3&&!off;i++){try{let u=await gb(`intitle:"${t}" inauthor:"${a}"`,t,a);if(!u)u=await gb(`${t} ${a}`,t,a);if(!u)u=await ol(t,a);u=u?u.replace('http:','https:'):0;CV[b.n]=u;try{localStorage.setItem('livena-cv4',JSON.stringify(CV))}catch(e){}if(u)put(el,u);fails=0;break}catch(e){if(e===429||e===403){await new Promise(r=>setTimeout(r,15000*(i+1)))}else if(++fails>=8){off=true}else break}}await new Promise(r=>setTimeout(r,500))})}
 (async()=>{const G=`https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:csv&sheet=Livros`;
- for(const u of [CFG.PUB,G,G+'&headers=1'].filter(Boolean)){try{const r=await fetch(u);const t=await r.text();if(!r.ok){liveErr='o Google respondeu '+r.status+', então a planilha precisa estar compartilhada como "Qualquer pessoa com o link"';continue}
-  const R=parseCSV(t);if(R.length>1&&R[0].length>=6&&!/<html/i.test(t.slice(0,300))){fromRows(R);live=true;liveErr='';if(CFG.WRITE){ST={};save()}break}
-  liveErr='resposta inesperada do Google, que começou com "'+t.slice(0,60).replace(/\s+/g,' ')+'"'}catch(e){liveErr='o navegador bloqueou a leitura; use Arquivo > Compartilhar > Publicar na Web (CSV) e cole o link em CFG.PUB'}}
+ const rs=await Promise.all([CFG.PUB,G+'&headers=0',G+'&headers=1',G].filter(Boolean).map(async u=>{try{const r=await fetch(u);const t=await r.text();
+  if(!r.ok)return{e:'o Google respondeu '+r.status+', então a planilha precisa estar compartilhada como "Qualquer pessoa com o link"'};
+  const R=parseCSV(t);if(R.length>1&&R[0].length>=6&&!/<html/i.test(t.slice(0,300)))return{R};
+  return{e:'resposta inesperada do Google, que começou com "'+t.slice(0,60).replace(/\s+/g,' ')+'"'}}catch(e){return{e:'o navegador bloqueou a leitura; use Arquivo > Compartilhar > Publicar na Web (CSV) e cole o link em CFG.PUB'}}}));
+ let best=null,bn=-1;for(const x of rs)if(x.R){fromRows(x.R);if(books.length>bn){bn=books.length;best=x.R}}
+ if(best){fromRows(best);live=true;hid=best[0].join('').length>400;liveErr='';if(CFG.WRITE){ST={};save()}}else{liveErr=(rs.find(x=>x.e)||{}).e||''}
  if(!$('#m.o'))view()})();
 $('#mbt').onclick=()=>{const o=$('#nav').classList.toggle('open');$('#mbt').textContent=o?'✕':'☰';$('#mbt').setAttribute('aria-expanded',o)};
 document.addEventListener('change',e=>{if(e.target.id==='sc'){sel=e.target.value;mapa()}});
@@ -267,3 +270,4 @@ view();
 </script>
 </body>
 </html>
+
