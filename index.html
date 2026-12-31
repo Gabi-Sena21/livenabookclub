@@ -104,6 +104,13 @@ main{padding:18px 16px 48px}
 .mp select{width:100%;min-height:48px;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);margin-top:6px}
 .md{padding:18px}
 }
+.yr{margin-bottom:44px}
+.yr>h2{font-size:36px;margin:6px 0 16px;color:var(--acc)}
+.yr h3{font-size:24px;margin:28px 0 14px}
+.yr h3 small,.pn h2 small{font:400 15px 'Gothic A1',sans-serif;color:var(--mute);margin-left:6px}
+.sec .pn.x{grid-column:span 4}
+.sec .pn.f{grid-column:1/-1}
+@media(max-width:760px){.sec .pn.x,.sec .pn.f{grid-column:auto}}
 .empty{color:var(--mute);padding:30px 0}
 </style>
 </head>
@@ -151,8 +158,9 @@ let hid=false,liveErr='',fails=0,lim=60,live=false,mapAll=true,sel='';
 const SHEET='1bv5aW8Lu4jb5_-OPq8VdQggs9dTLII_v70RRAeYvabw',SNAP='09/12/2026';
 /* CONFIGURAÇÃO: PUB = link CSV de "Publicar na Web" da planilha; WRITE = link do Apps Script (gravar na planilha) */
 const CFG={PUB:'https://docs.google.com/spreadsheets/d/1bv5aW8Lu4jb5_-OPq8VdQggs9dTLII_v70RRAeYvabw/edit?usp=sharing',WRITE:'https://script.google.com/macros/s/AKfycbxchBBok_f_fketeb-7x718rJDcA6PEDOZxpKt5tnLQ0jp3TuaoXBy32EUvpA1vkxIR6A/exec'};
-function fromRows(R){const hi=R.slice(0,4).findIndex(r=>/^nome/i.test(String(r[0]||'').trim()));if(hi>0)R=R.slice(hi);else if(hi<0&&R[0]&&R[0].every(x=>!String(x).trim())&&R[1])R=R.slice(1);const H=R[0].map(x=>x.trim().toLowerCase()),ix=k=>H.findIndex(x=>x.startsWith(k)),iS=ix('avalia'),iF=ix('favorit'),iN=ix('anota'),iI=ix('insta'),iC=ix('capa'),iA=ix('amazon');
- books=R.slice(1).filter(r=>r[0]).map(r=>({n:r[0],a:r[1]||'',g:r[2]||'',b:!r[3]||r[3]==='Falta'?'Faltam':r[3],r:r[4]==='Lido',p:r[5]||'',s:Math.min(5,parseInt(r[iS])||(String(r[iS]||'').match(/★/g)||[]).length),f:/^(sim|s|x|1|true|♥)$/i.test((r[iF]||'').trim()),note:r[iN]||'',ig:(r[iI]||'').trim(),cap:(r[iC]||'').trim(),amz:(r[iA]||'').trim()}));
+const yr=s=>{const m=String(s||'').match(/(19|20)\d{2}/);return m?+m[0]:0};
+function fromRows(R){const hi=R.slice(0,4).findIndex(r=>/^nome/i.test(String(r[0]||'').trim()));if(hi>0)R=R.slice(hi);else if(hi<0&&R[0]&&R[0].every(x=>!String(x).trim())&&R[1])R=R.slice(1);const H=R[0].map(x=>x.trim().toLowerCase()),ix=k=>H.findIndex(x=>x.startsWith(k)),iS=ix('avalia'),iF=ix('favorit'),iN=ix('anota'),iI=ix('insta'),iC=ix('capa'),iA=ix('amazon'),iD=H.findIndex(x=>x.startsWith('data')||x==='ano'||x.startsWith('ano de')),iL=Math.max(ix('idioma'),ix('líng'),ix('ling'));
+ books=R.slice(1).filter(r=>r[0]).map(r=>({n:r[0],a:r[1]||'',g:r[2]||'',b:!r[3]||r[3]==='Falta'?'Faltam':r[3],r:r[4]==='Lido',p:r[5]||'',s:Math.min(5,parseInt(r[iS])||(String(r[iS]||'').match(/★/g)||[]).length),f:/^(sim|s|x|1|true|♥)$/i.test((r[iF]||'').trim()),note:r[iN]||'',ig:(r[iI]||'').trim(),cap:(r[iC]||'').trim(),amz:(r[iA]||'').trim(),d:yr(r[iD]),l:(r[iL]||'').trim()}));
  const A={};books.forEach(b=>{if(b.ig)A[b.a]=b.ig});books.forEach(b=>{if(!b.ig)b.ig=A[b.a]||''})}
 const igUrl=s=>/^https?:/i.test(s)?s:/instagram\.com/i.test(s)?'https://'+s.replace(/^\/+/,''):'https://instagram.com/'+s.replace(/^@/,'');
 function parseCSV(t){const R=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];
@@ -172,7 +180,7 @@ function push(b,k,v){if(!CFG.WRITE)return;clearTimeout(tm[b.n+k]);tm[b.n+k]=setT
  if(!key){key=prompt('Senha de edição da planilha:')||'';if(!key)return;try{localStorage.setItem('livena-key',key)}catch(e){}}
  fetch(CFG.WRITE,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({key,name:b.n,field:FLD[k],value:k==='f'?(v?'Sim':''):(k==='s'&&!v?'':v)})}).then(()=>toast('Enviado para a planilha ✓')).catch(()=>toast('Não consegui salvar na planilha'))},k==='note'?1200:100)}
 const stars=n=>`<span class="st" aria-label="${n} de 5">${[1,2,3,4,5].map(i=>i<=n?'★':'<span class="o">★</span>').join('')}</span>`;
-const TABS=[['est','Estante'],['mapa','Mapa'],['cont','Contagens'],['fav','Favoritos']];
+const TABS=[['est','Estante'],['mapa','Mapa'],['cont','Contagens'],['fav','Favoritos'],['ret','Retrospectiva']];
 let tab='est',F={q:'',b:'',g:'',l:'',s:''};
 const $=s=>document.querySelector(s);
 const uniq=k=>[...new Set(books.map(x=>x[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
@@ -197,6 +205,7 @@ function view(){nav();const A=$('#app');
  if(tab==='fav'){const f=books.filter(b=>get(b).f);A.innerHTML=`<h2>Favoritos <small style="font:400 15px 'Gothic A1';color:var(--mute)">${f.length} livros</small></h2><br>${f.length?list(f):'<p class="empty">Nenhum favorito ainda. Abra um livro e toque em “Favoritar”.</p>'}`}
  if(tab==='cont')counts();
  if(tab==='mapa')mapa();
+ if(tab==='ret')retro();
 }
 function fill(){const q=F.q.toLowerCase();
  const r=books.filter(b=>(!q||(b.n+' '+b.a).toLowerCase().includes(q))&&(!F.b||b.b===F.b)&&(!F.g||b.g===F.g)&&(!F.l||(F.l==='1')===b.r)&&(!F.s||get(b).s>=+F.s));
@@ -238,9 +247,10 @@ function open(b){const d=get(b),i=books.indexOf(b);
 function close(){$('#m').classList.remove('o');view()}
 $('#m').onclick=e=>{if(e.target.id==='m')close()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-document.addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-i],[data-p],[data-more],[data-m]');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-i],[data-p],[data-more],[data-m],[data-yr]');if(!t)return;
  if(t.dataset.t){tab=t.dataset.t;$('#nav').classList.remove('open');$('#mbt').textContent='☰';view()}
  else if(t.dataset.i)open(books[+t.dataset.i]);
+ else if(t.dataset.yr){RY=+t.dataset.yr;retro()}
  else if(t.dataset.more){lim+=60;fill()}
  else if(t.dataset.m){mapAll=t.dataset.m==='a';sel='';mapa()}
  else if(t.dataset.p){sel=sel===t.dataset.p?'':t.dataset.p;mapa()}});
@@ -265,10 +275,21 @@ function cap(el){const b=books[+el.dataset.k];if(b.cap)return put(el,b.cap);if(C
  let best=null,bn=-1;for(const x of rs)if(x.R){fromRows(x.R);if(books.length>bn){bn=books.length;best=x.R}}
  if(best){fromRows(best);live=true;hid=best[0].join('').length>400;liveErr='';if(CFG.WRITE)recon();}else{liveErr=(rs.find(x=>x.e)||{}).e||''}
  if(!$('#m.o'))view()})();
+/* ===== Retrospectiva (por ano, só informações) ===== */
+let RY;
+function retro(){const ys=[...new Set(books.filter(b=>b.r&&b.d).map(b=>b.d))].sort((a,b)=>b-a),nd=books.filter(b=>b.r&&!b.d).length;
+ const note=!ys.length?'Sua planilha ainda não tem a coluna "Data de leitura", então estou mostrando todos os livros lidos juntos. Crie essa coluna (por exemplo, 15/03/2026) para separar por ano.':(nd?nd+' livros lidos sem data não entram em nenhum ano.':'');
+ const blk=y=>{const rd=books.filter(b=>b.r&&(!y||b.d===y)),F=rd.filter(b=>get(b).f).sort((a,b)=>get(b).s-get(a).s||a.n.localeCompare(b.n,'pt')),P=cnt(rd.filter(b=>b.p),b=>b.p),G=cnt(rd,b=>b.g);
+  return `<section class="yr"><h2>${y||'Todos os lidos'}</h2><div class="sec">
+  <div class="pn"><h2>Livros lidos</h2><div class="big">${rd.length}</div>${y?'em '+y:'no total'}</div>
+  <div class="pn x"><h2>Gêneros lidos <small>${G.length}</small></h2><div class="cols">${bars(G,'r')}</div></div>
+  <div class="pn f"><h2>Países lidos <small>${P.length}</small></h2><div class="cols">${bars(P)}</div></div></div>
+  <h3>Favoritos${y?' de '+y:''} <small>${F.length}</small></h3>${F.length?list(F):'<p class="empty">Nenhum favorito marcado.</p>'}</section>`};
+ if(!ys.includes(RY))RY=ys.includes(new Date().getFullYear())?new Date().getFullYear():(ys[0]||0);
+ $('#app').innerHTML=(note?`<p class="imp">${note}</p>`:'')+(ys.length?`<div class="bar" role="group" aria-label="Ano">${ys.map(y=>`<button class="btn${y===RY?'':' g'}" data-yr="${y}" aria-pressed="${y===RY}">${y}</button>`).join('')}</div>`:'')+blk(RY)}
 $('#mbt').onclick=()=>{const o=$('#nav').classList.toggle('open');$('#mbt').textContent=o?'✕':'☰';$('#mbt').setAttribute('aria-expanded',o)};
 document.addEventListener('change',e=>{if(e.target.id==='sc'){sel=e.target.value;mapa()}});
 view();
 </script>
 </body>
 </html>
-
