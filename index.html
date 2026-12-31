@@ -58,6 +58,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .md{background:var(--card);border-radius:12px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:22px}
 .md h2{font-size:28px}
 .md p{margin:4px 0}
+.md label[for=ay]{display:block;margin:20px 0 8px}
+#ay{width:120px;min-height:44px;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .md label[for=nt]{display:block;margin:22px 0 10px}
 .md textarea{width:100%;min-height:110px;margin:0 0 16px}
 .btn{display:inline-block;background:var(--verde);color:#fff;text-decoration:none;border:0;border-radius:8px;padding:8px 14px;font:700 14px 'Gothic A1';cursor:pointer;margin:6px 6px 0 0}
@@ -159,7 +161,7 @@ const SHEET='1bv5aW8Lu4jb5_-OPq8VdQggs9dTLII_v70RRAeYvabw',SNAP='09/12/2026';
 /* CONFIGURAÇÃO: PUB = link CSV de "Publicar na Web" da planilha; WRITE = link do Apps Script (gravar na planilha) */
 const CFG={PUB:'https://docs.google.com/spreadsheets/d/1bv5aW8Lu4jb5_-OPq8VdQggs9dTLII_v70RRAeYvabw/edit?usp=sharing',WRITE:'https://script.google.com/macros/s/AKfycbxchBBok_f_fketeb-7x718rJDcA6PEDOZxpKt5tnLQ0jp3TuaoXBy32EUvpA1vkxIR6A/exec'};
 const yr=s=>{const m=String(s||'').match(/(19|20)\d{2}/);return m?+m[0]:0};
-function fromRows(R){const hi=R.slice(0,4).findIndex(r=>/^nome/i.test(String(r[0]||'').trim()));if(hi>0)R=R.slice(hi);else if(hi<0&&R[0]&&R[0].every(x=>!String(x).trim())&&R[1])R=R.slice(1);const H=R[0].map(x=>x.trim().toLowerCase()),ix=k=>H.findIndex(x=>x.startsWith(k)),iS=ix('avalia'),iF=ix('favorit'),iN=ix('anota'),iI=ix('insta'),iC=ix('capa'),iA=ix('amazon'),iD=H.findIndex(x=>x.startsWith('data')||x==='ano'||x.startsWith('ano de')),iL=Math.max(ix('idioma'),ix('líng'),ix('ling'));
+function fromRows(R){const hi=R.slice(0,4).findIndex(r=>/^nome/i.test(String(r[0]||'').trim()));if(hi>0)R=R.slice(hi);else if(hi<0&&R[0]&&R[0].every(x=>!String(x).trim())&&R[1])R=R.slice(1);const H=R[0].map(x=>x.trim().toLowerCase()),ix=k=>H.findIndex(x=>x.startsWith(k)),iS=ix('avalia'),iF=ix('favorit'),iN=ix('anota'),iI=ix('insta'),iC=ix('capa'),iA=ix('amazon'),iD=H.findIndex(x=>x.startsWith('data')||x==='ano'||x.startsWith('ano de')||x.startsWith('ano da')),iL=Math.max(ix('idioma'),ix('líng'),ix('ling'));
  books=R.slice(1).filter(r=>r[0]).map(r=>({n:r[0],a:r[1]||'',g:r[2]||'',b:!r[3]||r[3]==='Falta'?'Faltam':r[3],r:r[4]==='Lido',p:r[5]||'',s:Math.min(5,parseInt(r[iS])||(String(r[iS]||'').match(/★/g)||[]).length),f:/^(sim|s|x|1|true|♥)$/i.test((r[iF]||'').trim()),note:r[iN]||'',ig:(r[iI]||'').trim(),cap:(r[iC]||'').trim(),amz:(r[iA]||'').trim(),d:yr(r[iD]),l:(r[iL]||'').trim()}));
  const A={};books.forEach(b=>{if(b.ig)A[b.a]=b.ig});books.forEach(b=>{if(!b.ig)b.ig=A[b.a]||''})}
 const igUrl=s=>/^https?:/i.test(s)?s:/instagram\.com/i.test(s)?'https://'+s.replace(/^\/+/,''):'https://instagram.com/'+s.replace(/^@/,'');
@@ -171,14 +173,14 @@ function parseCSV(t){const R=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++
 fromRows(DATA);
 let ST={};try{ST=JSON.parse(localStorage.getItem('livena')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('livena',JSON.stringify(ST))}catch(e){}};
-const get=b=>Object.assign({s:b.s,f:b.f,note:b.note||''},ST[b.n]||{});
+const get=b=>Object.assign({s:b.s,f:b.f,note:b.note||'',d:b.d},ST[b.n]||{});
 const set=(b,k,v)=>{ST[b.n]=Object.assign(get(b),{[k]:v,t:Date.now()});save();push(b,k,v)};
-function recon(){const now=Date.now();for(const n of Object.keys(ST)){const e=ST[n],b=books.find(x=>x.n===n);if(!b||!e.t||now-e.t>9e5||(e.s===b.s&&e.f===b.f&&(e.note||'')===(b.note||'')))delete ST[n]}save()};
-const FLD={s:'Avaliação',f:'Favorito',note:'Anotações',cap:'Capa'},tm={};
+function recon(){const now=Date.now();for(const n of Object.keys(ST)){const e=ST[n],b=books.find(x=>x.n===n);if(!b||!e.t||now-e.t>9e5||(e.s===b.s&&e.f===b.f&&(e.note||'')===(b.note||'')&&(e.d===undefined?b.d:e.d)===b.d))delete ST[n]}save()};
+const FLD={s:'Avaliação',f:'Favorito',note:'Anotações',cap:'Capa',d:'Ano da leitura'},tm={};
 function toast(t){let e=$('#ts');if(!e){e=document.createElement('div');e.id='ts';e.style.cssText='position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--roxo);color:#f5e6c8;padding:8px 16px;border-radius:20px;font-size:14px;z-index:9';document.body.appendChild(e)}e.textContent=t;e.hidden=false;clearTimeout(e.t);e.t=setTimeout(()=>e.hidden=true,2500)}
 function push(b,k,v){if(!CFG.WRITE)return;clearTimeout(tm[b.n+k]);tm[b.n+k]=setTimeout(()=>{let key='';try{key=localStorage.getItem('livena-key')||''}catch(e){}
  if(!key){key=prompt('Senha de edição da planilha:')||'';if(!key)return;try{localStorage.setItem('livena-key',key)}catch(e){}}
- fetch(CFG.WRITE,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({key,name:b.n,field:FLD[k],value:k==='f'?(v?'Sim':''):(k==='s'&&!v?'':v)})}).then(()=>toast('Enviado para a planilha ✓')).catch(()=>toast('Não consegui salvar na planilha'))},k==='note'?1200:100)}
+ fetch(CFG.WRITE,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({key,name:b.n,field:FLD[k],value:k==='f'?(v?'Sim':''):((k==='s'||k==='d')&&!v?'':v)})}).then(()=>toast('Enviado para a planilha ✓')).catch(()=>toast('Não consegui salvar na planilha'))},k==='note'?1200:100)}
 const stars=n=>`<span class="st" aria-label="${n} de 5">${[1,2,3,4,5].map(i=>i<=n?'★':'<span class="o">★</span>').join('')}</span>`;
 const TABS=[['est','Estante'],['mapa','Mapa'],['cont','Contagens'],['fav','Favoritos'],['ret','Retrospectiva']];
 let tab='est',F={q:'',b:'',g:'',l:'',s:''};
@@ -235,10 +237,11 @@ function open(b){const d=get(b),i=books.indexOf(b);
  <a class="btn" target="_blank" rel="noopener" href="${b.amz||'https://www.amazon.com.br/s?k='+encodeURIComponent(b.n+' '+b.a)}">Ver na Amazon</a>
  <button class="btn g" data-f="1">${d.f?'♥ Favorito':'♡ Favoritar'}</button>
  ${b.ig?`<a class="btn g" target="_blank" rel="noopener" href="${igUrl(b.ig)}">Instagram do autor</a>`:''}
- <button class="btn g" data-c="1">Trocar capa</button><label for="nt"><b>Minhas anotações</b></label><textarea id="nt" placeholder="O que você pensou sobre este livro?">${d.note}</textarea>
+ <button class="btn g" data-c="1">Trocar capa</button>${b.r?`<label for="ay" class="al"><b>Ano da leitura</b></label><input id="ay" type="text" inputmode="numeric" maxlength="4" placeholder="2026" value="${d.d||''}">`:''}<label for="nt"><b>Minhas anotações</b></label><textarea id="nt" placeholder="O que você pensou sobre este livro?">${d.note}</textarea>
  <button class="btn g" data-x="1">Fechar</button>`;
  $('#m').classList.add('o');
  $('#nt').oninput=e=>set(b,'note',e.target.value);
+ const ay=$('#ay');if(ay)ay.oninput=e=>{const v=e.target.value.replace(/\D/g,'').slice(0,4);e.target.value=v;if(v.length===4&&+v>=1900&&+v<=2100)set(b,'d',+v);else if(!v)set(b,'d',0)};
  $('#md').onclick=e=>{const t=e.target;
   if(t.dataset.s){set(b,'s',+t.dataset.s===d.s?0:+t.dataset.s);open(b)}
   if(t.dataset.f){set(b,'f',!get(b).f);open(b)}
@@ -277,9 +280,9 @@ function cap(el){const b=books[+el.dataset.k];if(b.cap)return put(el,b.cap);if(C
  if(!$('#m.o'))view()})();
 /* ===== Retrospectiva (por ano, só informações) ===== */
 let RY;
-function retro(){const ys=[...new Set(books.filter(b=>b.r&&b.d).map(b=>b.d))].sort((a,b)=>b-a),nd=books.filter(b=>b.r&&!b.d).length;
- const note=!ys.length?'Sua planilha ainda não tem a coluna "Data de leitura", então estou mostrando todos os livros lidos juntos. Crie essa coluna (por exemplo, 15/03/2026) para separar por ano.':(nd?nd+' livros lidos sem data não entram em nenhum ano.':'');
- const blk=y=>{const rd=books.filter(b=>b.r&&(!y||b.d===y)),F=rd.filter(b=>get(b).f).sort((a,b)=>get(b).s-get(a).s||a.n.localeCompare(b.n,'pt')),P=cnt(rd.filter(b=>b.p),b=>b.p),G=cnt(rd,b=>b.g);
+function retro(){const ys=[...new Set(books.filter(b=>b.r&&get(b).d).map(b=>get(b).d))].sort((a,b)=>b-a),nd=books.filter(b=>b.r&&!get(b).d).length;
+ const note=!ys.length?'Para separar por ano, abra um livro lido e digite o "Ano da leitura" nele. Enquanto isso, estou mostrando todos os livros lidos juntos.':(nd?nd+' livros lidos sem ano não entram em nenhum ano.':'');
+ const blk=y=>{const rd=books.filter(b=>b.r&&(!y||get(b).d===y)),F=rd.filter(b=>get(b).f).sort((a,b)=>get(b).s-get(a).s||a.n.localeCompare(b.n,'pt')),P=cnt(rd.filter(b=>b.p),b=>b.p),G=cnt(rd,b=>b.g);
   return `<section class="yr"><h2>${y||'Todos os lidos'}</h2><div class="sec">
   <div class="pn"><h2>Livros lidos</h2><div class="big">${rd.length}</div>${y?'em '+y:'no total'}</div>
   <div class="pn x"><h2>Gêneros lidos <small>${G.length}</small></h2><div class="cols">${bars(G,'r')}</div></div>
